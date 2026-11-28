@@ -28,6 +28,7 @@ class LegalLLM:
         self,
         query: str,
         context: str,
+        retry_feedback: list[str] | None = None,
         **kwargs
     ) -> str:
         """
@@ -36,6 +37,7 @@ class LegalLLM:
         Args:
             query: User's legal question.
             context: Retrieved legal context (statutes, judgments, graph).
+            retry_feedback: Optional citation failures to include as correction instructions.
             **kwargs: Additional generation parameters (temperature, max_tokens, etc.)
                      passed directly to the Gemini API.
         
@@ -61,6 +63,13 @@ Legal Context:
 
 Answer:
 """
+        if retry_feedback:
+            prompt += (
+                "\nCorrection instructions from the citation checker (not legal evidence):\n"
+                + "\n".join(retry_feedback)
+                + "\nRewrite the answer using only citations supported by the supplied context. "
+                "If the context is insufficient, use the abstention above.\nAnswer:\n"
+            )
 
         # Prepare generation config from kwargs
         # Allowed parameters: temperature, max_tokens, top_p, top_k, etc.

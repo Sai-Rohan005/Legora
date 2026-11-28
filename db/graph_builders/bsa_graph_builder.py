@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from db.neo4j_store import Neo4jStore
+from db.graph_builders.references import reference_target, sections
 
 
 class BSAGraphBuilder:
@@ -34,6 +35,8 @@ class BSAGraphBuilder:
             self._build_parts(bsa)
         else:
             self._build_chapters(bsa.chapters, self.DOCUMENT_ID)
+        for section in sections(bsa):
+            self._build_references(section, f"BSA-{section.section_no}")
 
     # =====================================================
     # DOCUMENT
@@ -143,7 +146,6 @@ class BSAGraphBuilder:
             self._build_clauses(section, section_id)
             self._build_explanations(section, section_id)
             self._build_illustrations(section, section_id)
-            self._build_references(section, section_id)
 
     # =====================================================
     # CLAUSES
@@ -280,7 +282,7 @@ class BSAGraphBuilder:
 
         for ref in getattr(section, "references", []):
 
-            target = getattr(ref, "section_no", None)
+            target = reference_target(ref, "section")
             if not target:
                 continue
 

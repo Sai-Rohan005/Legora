@@ -1,0 +1,49 @@
+{
+  "analysis_cache_hits": 0,
+  "analysis_cache_misses": 0,
+  "analysis_model": "gemini-2.5-flash-lite",
+  "analysis_signature": "dad13bb4bd4a7160ff8e7b24ed3259ef5a14c39e1b4746314ecb086de88bdf65",
+  "bm25_enabled_by_default": false,
+  "bm25_query": "original",
+  "bootstrap_samples": 2000,
+  "bootstrap_unit": "query",
+  "candidate_budget": 50,
+  "collection": "legal_rag",
+  "confidence_level": 0.95,
+  "configurations": [
+    {
+      "act_filter": false,
+      "bm25": false,
+      "exact_id_lookup": false,
+      "graph": false,
+      "legal_boost": false,
+      "multi_query": false,
+      "name": "A",
+      "rerank": false
+    }
+  ],
+  "corpus_revision": "references-v1",
+  "eligible_questions": 35,
+  "embedder_model": "BAAI/bge-large-en-v1.5",
+  "exact_dense_search": true,
+  "gold_sha256": "db5e316bbd8f1fde1167589803efb5b21955a78b9f1d32091cccbd95db595016",
+  "graph_seed_depth": 10,
+  "interval_method": "percentile",
+  "model_revisions": {
+    "embedder": "d4aa6901d3a41ba39fb536a557fa166f842b0e09"
+  },
+  "mrr_depth": 50,
+  "packages": {
+    "google-genai": "2.8.0",
+    "numpy": "2.4.6",
+    "qdrant-client": "1.18.0",
+    "rank-bm25": "0.2.2",
+    "sentence-transformers": "5.5.1",
+    "torch": "2.12.0"
+  },
+  "reranker_model": "BAAI/bge-reranker-large",
+  "resumed_pairs": 0,
+  "rrf_k": 60,
+  "seed": 42,
+  "status": "completed"
+}

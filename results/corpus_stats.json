@@ -1,5 +1,5 @@
 {
-  "measured_at_utc": "2026-11-17T10:58:48.496307+00:00",
+  "measured_at_utc": "2026-11-22T04:11:16.927689+00:00",
   "collection": "legal_rag",
   "status": "completed",
   "dependencies": {
@@ -27,10 +27,10 @@
         "Unmapped": 0
       },
       "edges_by_act": {
-        "BNS": 2090,
-        "BNSS": 1733,
-        "BSA": 568,
-        "Constitution": 1594,
+        "BNS": 2233,
+        "BNSS": 2461,
+        "BSA": 641,
+        "Constitution": 1877,
         "Unmapped": 0
       }
     }
@@ -40,25 +40,25 @@
       "act": "BNS",
       "chunks": 1025,
       "graph_nodes": 1046,
-      "graph_edges": 2090
+      "graph_edges": 2233
     },
     {
       "act": "BNSS",
       "chunks": 1694,
       "graph_nodes": 1734,
-      "graph_edges": 1733
+      "graph_edges": 2461
     },
     {
       "act": "BSA",
       "chunks": 556,
       "graph_nodes": 569,
-      "graph_edges": 568
+      "graph_edges": 641
     },
     {
       "act": "Constitution",
       "chunks": 1569,
       "graph_nodes": 1578,
-      "graph_edges": 1594
+      "graph_edges": 1877
     },
     {
       "act": "Unmapped",
@@ -70,6 +70,6 @@
   "totals": {
     "chunks": 4844,
     "graph_nodes": 4927,
-    "graph_edges": 5985
+    "graph_edges": 7212
   }
 }

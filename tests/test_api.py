@@ -60,7 +60,8 @@ def test_query_contract_and_single_startup(settings: Settings, pipeline: Mock) -
         "Explain theft.", top_k=None, include_graph=True, include_judgments=True,
     )
     body = response.json()
-    assert set(body) == {"answer", "citations", "retrieval_debug", "evaluation", "attempts", "latency_ms", "unsupported_citations", "citation_precision", "citation_checks"}
+    assert set(body) == {"answer", "citations", "retrieval_debug", "evaluation", "attempts", "latency_ms", "unsupported_citations", "citation_precision", "citation_checks", "unverified_citations"}
+    assert body["unverified_citations"] is False
     assert body["retrieval_debug"] == {"vector_hits": 2, "reranked": 1, "node_ids": ["BNS-303"]}
     assert body["evaluation"] == {"score": 90, "stage": None}
     assert body["attempts"] == 2
@@ -214,6 +215,7 @@ def test_api_flags_unsupported_statutory_citations(settings: Settings, pipeline:
         response = client.post("/query", json={"query": "question"})
     assert response.status_code == 200
     assert response.json()["unsupported_citations"] == ["BNSS-999(2)"]
+    assert response.json()["unverified_citations"] is True
     assert response.json()["citation_precision"] == 0.5
     assert [citation["status"] for citation in response.json()["citation_checks"]] == ["citation_supported", "citation_unsupported"]
     assert response.json()["evaluation"]["stage"] == "CITATION"

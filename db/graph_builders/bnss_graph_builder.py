@@ -1,5 +1,6 @@
 from __future__ import annotations
 from db.neo4j_store import Neo4jStore
+from db.graph_builders.references import reference_target, sections
 
 
 class BNSSGraphBuilder:
@@ -32,6 +33,8 @@ class BNSSGraphBuilder:
             self._build_parts(bnss)
         else:
             self._build_chapters(bnss.chapters, self.DOCUMENT_ID)
+        for section in sections(bnss):
+            self._build_references(section, f"BNSS-{section.section_no}")
 
     # =====================================================
     # DOCUMENT
@@ -136,7 +139,6 @@ class BNSSGraphBuilder:
             self._build_clauses(section, section_id)
             self._build_explanations(section, section_id)
             self._build_illustrations(section, section_id)
-            self._build_references(section, section_id)
 
     # =====================================================
     # CLAUSES → SUBCLAUSES → ROMANCLAUSES
@@ -262,7 +264,7 @@ class BNSSGraphBuilder:
     def _build_references(self, section, section_id):
         for ref in getattr(section, "references", []):
 
-            target = getattr(ref, "section_no", None)
+            target = reference_target(ref, "section")
             if not target:
                 continue
 

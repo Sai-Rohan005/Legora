@@ -1,0 +1,7 @@
+\item Built a statutory legal retrieval system across the Constitution, BNS, BNSS, and BSA, indexing 4,844 chunks in Qdrant and a Neo4j hierarchy with 4,927 nodes and 5,985 directed relationships; implemented LLM query analysis, act-filtered multi-query search, and bge-reranker-large reranking.
+
+\item Implemented post-generation statutory citation checks against retrieved context, exposing unsupported citations through the API and feeding failures into a stage-aware generate-evaluate-retry loop.
+
+\item Implemented configurable concurrent multi-query searches, batched Neo4j expansion, and LRU caches for query analysis and embeddings, with per-stage timing and a paired latency/quality evaluation runner.
+
+\item Containerized FastAPI, Streamlit, Qdrant, and Neo4j with Docker Compose, health checks, timeouts, and typed schemas; verified 380 pytest tests and 76\% scoped coverage locally, with passing GitHub Actions checks and Docker builds.

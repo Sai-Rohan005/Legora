@@ -30,6 +30,11 @@ class RAGPipeline:
         # Adjustable parameters
         self.retrieval_kwargs = {}
         self.generation_kwargs = {}
+        self._graph_pipeline = None
+        if self.settings.use_langgraph:
+            from LegalRag.langgraph_pipeline import LangGraphPipeline
+
+            self._graph_pipeline = LangGraphPipeline(self)
 
     # ------------------------------------------------------------------
     # Retrieval (uses self.current_query)
@@ -131,7 +136,8 @@ class RAGPipeline:
         """Run one query under a unique request ID, restoring context on exit."""
         with query_context():
             with log_stage("query") as metrics:
-                result = self._search(query, top_k, include_graph, include_judgments)
+                runner = self._graph_pipeline.run if self._graph_pipeline is not None else self._search
+                result = runner(query, top_k, include_graph, include_judgments)
                 retrieval = result.get("retrieval") or {}
                 metrics.candidate_count = (
                     len(retrieval.get("statutory_results", []))

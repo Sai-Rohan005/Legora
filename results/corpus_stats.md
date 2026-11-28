@@ -1,15 +1,15 @@
 # Corpus statistics — completed
 
-Attempted at 2026-11-17T10:58:48.496307+00:00; Qdrant collection `legal_rag`.
+Attempted at 2026-11-22T04:11:16.927689+00:00; Qdrant collection `legal_rag`.
 
 | Act | Unique stored chunks | Graph nodes | Directed graph edges |
 |---|---:|---:|---:|
-| BNS | 1025 | 1046 | 2090 |
-| BNSS | 1694 | 1734 | 1733 |
-| BSA | 556 | 569 | 568 |
-| Constitution | 1569 | 1578 | 1594 |
+| BNS | 1025 | 1046 | 2233 |
+| BNSS | 1694 | 1734 | 2461 |
+| BSA | 556 | 569 | 641 |
+| Constitution | 1569 | 1578 | 1877 |
 | Unmapped | 0 | 0 | 0 |
-| Total | 4844 | 4927 | 5985 |
+| Total | 4844 | 4927 | 7212 |
 
 Unavailable counts are not zeros. Chunk counts use distinct stored chunk_id values; graph edges include every stored relationship, including inverse hierarchy edges, and are grouped by their source node's act. Unmapped metadata is retained. Freeze ingestion while collecting these independent read-only counts.
 

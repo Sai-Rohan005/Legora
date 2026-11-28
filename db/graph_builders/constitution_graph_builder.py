@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from db.neo4j_store import Neo4jStore
+from db.graph_builders.references import reference_target, articles
 
 
 class ConstitutionGraphBuilder:
@@ -32,6 +33,8 @@ class ConstitutionGraphBuilder:
 
         self._build_parts(constitution)
         self._build_schedules(constitution)
+        for article in articles(constitution):
+            self._build_references(article, f"CONST-{article.article_no}")
 
     # =====================================================
     # DOCUMENT NODE
@@ -191,7 +194,6 @@ class ConstitutionGraphBuilder:
             )
 
         # References
-        self._build_references(article, article_id)
 
         return article_id
 
@@ -250,7 +252,7 @@ class ConstitutionGraphBuilder:
 
         for ref in getattr(article, "references", []):
 
-            target = getattr(ref, "article_no", None)
+            target = reference_target(ref, "article")
 
             if not target:
                 continue

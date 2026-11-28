@@ -170,6 +170,71 @@ without network calls.
 
 ## Retrieval ablation benchmark
 
+### Interrupted runs, quota errors and graph repair
+
+Gemini HTTP 429 means rate/quota exhaustion, not a Qdrant/model-download failure.
+Evaluation CLIs now print a safe HTTP status, pace Gemini requests with
+`--request-interval` (default five seconds), and stop immediately on 429 rather
+than repeating requests against an exhausted quota. Pacing is per process and
+cannot raise daily/project limits; do not run both CLIs concurrently when their
+quota is shared. Resolve quota availability before requesting more analyses or
+generated answers. Raw provider response text and keys are not printed.
+
+Retrieval preparation reuses existing cached analyses and completes missing ones
+**before** loading model weights. It can be run independently:
+
+```bash
+python -m eval.run_retrieval_eval --prepare-analysis-only --request-interval 15
+```
+
+Completed question/configuration pairs are atomically checkpointed under
+`results/retrieval_checkpoints/`; completed answer details are checkpointed under
+`results/answer_checkpoints/`. Fresh invocations create new run directories.
+Add `--resume` to reuse the latest matching run after interruption. Gold data,
+models, evaluation code, feature flags and corpus-revision label must match.
+Retrieval checkpoints also bind the frozen analysis outputs and model packages.
+Corrupt observations fail validation. Partial runs never become benchmark tables.
+Previously printed results from versions without checkpoints cannot be recovered
+from terminal progress lines; the saved analysis cache can still be reused.
+
+The answer evaluator now uses the same `results/analysis_cache` and seed as the
+retrieval benchmark. An unchanged original question therefore needs no repeat
+analysis call. Retry-expanded questions may still require new analysis. Freeze
+the analysis cache/model packages while resuming answers; do not refresh analyses
+mid-run. `--offline-analysis` explicitly forbids new analysis calls; generation and
+judging still require Gemini. No missing answer or analysis is synthesized.
+
+Corpus storage is not transactionally versioned. Freeze both databases during a
+run, and change `--corpus-revision` whenever data or graph edges change. Never
+resume graph results collected before a graph repair under the same revision.
+Query-only cached analyses can still be reused after graph repair.
+
+The graph builders now read section dictionaries' `target_section` and Constitution
+objects' `reference_value`, and create references after all nodes exist. Repair an
+already ingested graph without embedding statutes again:
+
+```bash
+python -m scripts.repair_references
+python -m scripts.corpus_stats
+```
+
+The repair merges only existing endpoints whose stored source text exactly
+matches the locally parsed source. It neither creates missing target provisions
+nor deletes data. The count report is `results/reference_repair.json`; references
+remain parser-derived and require legal validation. With quota available, use a
+new revision label after repair:
+
+```bash
+python -m eval.run_retrieval_eval --configs A B C D E F G --seed 42 \
+  --request-interval 15 --corpus-revision references-v1 &&
+python -m eval.run_answer_eval --seed 42 --request-interval 15 \
+  --corpus-revision references-v1
+```
+
+After an interrupted retrieval/answer run, repeat that command with `--resume`.
+If preparation itself stopped before any retrieval work, simply rerun preparation.
+The shell `&&` prevents answer evaluation from starting after retrieval fails.
+
 ```bash
 python -m eval.run_retrieval_eval
 # Evaluate a subset without loading unused dependencies:

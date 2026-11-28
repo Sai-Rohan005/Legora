@@ -5,8 +5,11 @@ source =
     retrieval.hybrid_retrieval
     retrieval.cross_encoder
     LegalRag.rag_pipeline
+    LegalRag.langgraph_pipeline
     LegalRag.citation_check
     eval.run_answer_eval
+    eval.run_retrieval_eval
+    eval.checkpoint
     eval.generate
     eval.review
     eval.judge_validation
@@ -15,6 +18,8 @@ source =
     scripts.ingest
     scripts.statute_layout
     scripts.corpus_stats
+    scripts.repair_references
+    db.graph_builders.references
 # The requested parser scope excludes ingestion clients and runnable examples.
 omit =
     */usage.py

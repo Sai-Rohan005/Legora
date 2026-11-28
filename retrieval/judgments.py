@@ -1,6 +1,7 @@
 import requests
 import logging
 from legora.config import get_settings
+from legora.performance import call_external
 
 from google import genai
 from google.genai import types
@@ -40,7 +41,7 @@ Question:
 """
 
         response = (
-            self.client.models.generate_content(
+            call_external(self.client.models.generate_content,
                 model=self.model,
                 contents=prompt
             )

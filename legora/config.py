@@ -40,6 +40,7 @@ class Settings(ClientSettings):
     kanoon_token: SecretStr
 
     use_bm25: bool = False
+    use_langgraph: bool = False
     vector_search_workers: int = Field(default=1, ge=1, le=16)
     batch_graph_expansion: bool = False
     enable_query_cache: bool = False

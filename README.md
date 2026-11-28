@@ -71,12 +71,12 @@ These are stored record counts, not proof of complete or current statute coverag
 
 | Act | Unique stored chunks | Graph nodes | Directed graph edges |
 |---|---:|---:|---:|
-| BNS | 1025 | 1046 | 2090 |
-| BNSS | 1694 | 1734 | 1733 |
-| BSA | 556 | 569 | 568 |
-| Constitution | 1569 | 1578 | 1594 |
+| BNS | 1025 | 1046 | 2233 |
+| BNSS | 1694 | 1734 | 2461 |
+| BSA | 556 | 569 | 641 |
+| Constitution | 1569 | 1578 | 1877 |
 | Unmapped | 0 | 0 | 0 |
-| Total | 4844 | 4927 | 5985 |
+| Total | 4844 | 4927 | 7212 |
 
 Chunk counts deduplicate actual stored `chunk_id` values. The JSON also reports
 raw points, duplicate chunk points and points without IDs when storage is readable.
@@ -87,9 +87,9 @@ Freeze ingestion while collecting counts from both stores.
 
 ## Results recorded in this repository
 
-**No completed benchmark is present.** All tables below reflect only checked-in
+**The A–G comparison remains incomplete.** A separate dense-only baseline has completed. All tables below reflect only checked-in
 `results/` outputs. “Not evaluated” and “Not measured” are missing measurements,
-not zero scores. There are no demonstrated improvements or confidence intervals.
+not zero scores. No comparative improvement has been demonstrated; the dense baseline has its own bootstrap intervals.
 Configuration defaults and sample sizes elsewhere in this README are experiment
 settings, not measured outcomes.
 
@@ -97,7 +97,7 @@ settings, not measured outcomes.
 
 Source: [retrieval_ablation.md](results/retrieval_ablation.md).
 [retrieval_ablation.csv](results/retrieval_ablation.csv) contains only a header.
-The report states that no reviewed, answerable gold items are available.
+The latest attempt was blocked by Gemini HTTP 429. The A–G comparison has not completed.
 
 | Configuration | BM25/RRF | Exact lookup | Recall@5 | MRR |
 |---|---|---|---|---|
@@ -115,10 +115,23 @@ are in [the evaluation guide](eval/README.md#retrieval-ablation-benchmark).
 Root/exact Recall@1/5/10, MRR, nDCG@10, graph context recall, per-intent breakdowns,
 bootstrap intervals and failure lists have not been computed in these outputs.
 
+A separate completed [dense-only baseline](results/dense_baseline/retrieval_ablation.md)
+uses 35 reviewed questions: 30 BNS and 5 BNSS. It contains no BSA or Constitution
+questions and does not establish an improvement over another configuration.
+
+| Configuration | Match | Questions | Recall@5 | MRR |
+|---|---|---:|---:|---:|
+| A only | Root provision | 35 | 80.00% | 0.7233 |
+| A only | Exact chunk | 35 | 77.14% | 0.6709 |
+
+Bootstrap intervals and per-intent results are in that report and its CSV. The
+pending A–G table above is a separate, incomplete run; do not treat missing rows
+as zeros or infer improvements from the baseline.
+
 ### Answer quality
 
-Source: [answer_eval.md](results/answer_eval.md): no reviewed gold items and no
-computed answer metrics.
+Source: [answer_eval.md](results/answer_eval.md): the latest attempt was blocked by
+Gemini quota; no complete answer batch or answer metrics are available.
 
 | Measure | Recorded result |
 |---|---|
@@ -182,10 +195,10 @@ agreement or consistency report.
 - Evaluate only human-reviewed gold items, retain actual reports and leave
   undefined metrics undefined. Do not promote generated labels to ground truth.
 
-**What did not help:** the reports contain no completed comparison from which
-an unsuccessful algorithmic experiment can be identified. Evaluation attempts
-stopped before measurement, as their status reports document. Storage is now
-available, but reviewed labels are still missing.
+**What did not help:** no completed comparative experiment identifies an
+unsuccessful algorithmic method yet. The dense-only baseline completed, while
+the A–G and answer evaluations stopped on Gemini quota. Storage and a small
+reviewed cohort are now available; wider act coverage is still missing.
 Those are setup blockers, not evidence that BM25, graph expansion, reranking,
 legal boosts or caching failed. Claiming negative or positive findings would
 invent results. Judge skipping is unavailable: enabling its flag fails fast
@@ -209,8 +222,8 @@ until a reviewed comparison establishes no quality loss.
   reproducibility. Sequential per-worker queries, aggregate retries and model
   memory use limit deployment scalability.
 
-Next steps are to restore and audit the corpus; compute storage counts; collect
-lawyer-reviewed labels; complete the ablations, answer evaluation, judge study
+Next steps are to audit corpus/reference completeness; broaden the reviewed
+cohort to the remaining acts; collect lawyer-reviewed judge labels; complete the ablations, answer evaluation, judge study
 and latency runs; document regressions as well as improvements; and only then
 consider enabling optional retrieval/performance methods or judge bypass.
 
@@ -359,3 +372,43 @@ workflow runs these checks, uploads coverage, validates Compose and builds the
 Docker image without publishing. Runtime/developer dependencies are pinned;
 this is not a hash-locked transitive dependency graph. No test or CI pass rate
 is claimed here because those measurements are not recorded in `results/`.
+## Optional LangGraph citation-repair pipeline
+
+Set `USE_LANGGRAPH=true` in `.env` and restart the API to use the five-node
+`StateGraph` in `LegalRag/langgraph_pipeline.py`. The default is `false`, which
+retains the existing stage-aware retry loop. `MAX_ATTEMPTS` counts generation
+attempts, including the first draft, in both implementations.
+
+```mermaid
+flowchart LR
+    S([Start]) --> A[analyze_query]
+    A --> R[retrieve: filtered multi-query search and optional BM25]
+    R --> K[rerank: cross-encoder, graph and judgment context]
+    K --> G[generate]
+    G --> V[verify_citations: grounding check and LLM judge]
+    V -->|Unsupported citations and attempts below MAX_ATTEMPTS: add failure reasons| G
+    V -->|Citations supported or budget exhausted| E([Finish: best-scoring answer])
+```
+
+The typed state holds the query analysis, dense/fused candidates, reranked chunks,
+draft, citation report, attempt count and accumulated per-node milliseconds.
+Models and clients are shared with the existing startup-loaded pipeline; each
+invocation gets fresh state. Retrieval, reranking, graph expansion and judgment
+fetching run once. Only generation and verification repeat. Citation failures
+are passed to the next prompt as correction instructions, separately from legal
+evidence. The judge and citation score penalties retain their existing meaning.
+Citation retries also retain the legacy output-budget increase and temperature
+decrease, with temperature bounded at zero for larger retry budgets.
+
+This narrower retry route keeps context fixed and cannot repair missing retrieval
+evidence. Unlike the legacy loop, a judge-only failure does not retry: it returns
+`FAIL` internally. Exhaustion returns the first highest-scoring draft with its
+matching citation report, rather than raising. The additive API field
+`unverified_citations` is `true` when that returned answer has unsupported
+citations; `unsupported_citations` lists them. A clear citation check proves source
+presence, not legal correctness, and an answer without citations is not treated
+as a citation failure. Upstream service errors still use the existing API error
+mapping. No checkpointer, persistent graph state or additional model is enabled.
+
+Run `make test` for the offline suite, including first-draft success, citation
+repair, budget exhaustion, best-answer selection and API compatibility checks.

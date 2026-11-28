@@ -55,6 +55,7 @@ class QueryResponse(BaseModel):
     """A JSON-safe answer with provenance and diagnostics."""
 
     answer: str
+    unverified_citations: bool = False
     unsupported_citations: list[str] = Field(default_factory=list)
     citation_precision: float | None = Field(default=None, ge=0, le=1)
     citation_checks: list[CheckedCitation] = Field(default_factory=list)

@@ -1,3 +1,3 @@
 # Answer evaluation — not run
 
-No reviewed gold items. No answer metrics have been computed.
+The last live answer run failed during query analysis; a subsequent analysis-preparation attempt confirmed Gemini HTTP 429. No complete answer batch was scored. Generation/judging remain blocked by provider quota; no citation-quality scores were fabricated.

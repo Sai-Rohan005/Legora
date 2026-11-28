@@ -4,6 +4,7 @@ fastapi==0.163.1
 filelock==3.29.4
 google-genai==2.8.0
 httpx==0.28.1
+langgraph==1.0.3
 neo4j==6.2.0
 numpy==2.4.6
 opencv-python==4.13.0.92

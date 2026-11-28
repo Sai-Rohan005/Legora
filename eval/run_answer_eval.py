@@ -6,18 +6,25 @@ import argparse
 import hashlib
 import json
 import re
+from importlib.metadata import version
 from collections.abc import Callable
 from pathlib import Path
-from typing import Protocol
+from typing import Any, Protocol
 
 from LegalRag.citation_check import check_citations, root_id
 from eval.models import GoldItem
+from eval.checkpoint import RunCheckpoint, code_signature, record_incomplete
+from eval.run_retrieval_eval import AnalysisCache, analysis_signature
 from eval.predict import canonical_refusal
 from eval.storage import atomic_text, load_gold
+from legora.config import EvaluationSettings, Settings
+from legora.performance import pace_gemini, safe_error
 
 
 class AnswerPipeline(Protocol):
     """Only full-pipeline search and resource cleanup are required by this runner."""
+
+    retriever: Any
 
     def search(self, query: str) -> dict:
         """Generate, verify, evaluate and retry one question."""
@@ -57,13 +64,19 @@ def contains_expected(item: GoldItem, identifiers: set[str]) -> bool:
     return expected <= roots
 
 
-def evaluate_answers(gold: list[GoldItem], pipeline: AnswerPipeline) -> tuple[dict, list[dict]]:
+def evaluate_answers(gold: list[GoldItem], pipeline: AnswerPipeline,
+                     checkpoint: RunCheckpoint | None = None) -> tuple[dict, list[dict]]:
     """Run reviewed questions only and recompute checks from each returned answer/context."""
     reviewed = sorted((item for item in gold if item.reviewed), key=lambda item: item.id)
     if not reviewed:
         raise ValueError("No reviewed gold items")
     details = []
     for item in reviewed:
+        cached = checkpoint.get(item.id) if checkpoint is not None else None
+        if cached is not None:
+            details.append(cached)
+            print(f"Resumed answer {item.id}", flush=True)
+            continue
         result = pipeline.search(item.question)
         check = check_citations(result["answer"], result["retrieval"])
         cited_ids = {citation.chunk_id for citation in check.citations if citation.chunk_id}
@@ -79,6 +92,8 @@ def evaluate_answers(gold: list[GoldItem], pipeline: AnswerPipeline) -> tuple[di
             "attempts": result["attempts"], "status": result["status"],
             "evaluation_score": result["evaluation"].get("overall_score", 0),
         })
+        if checkpoint is not None:
+            checkpoint.put(item.id, details[-1])
         print(f"Evaluated answer {item.id}", flush=True)
     return summarize(details), details
 
@@ -130,8 +145,15 @@ def main(pipeline_factory: Callable[[], AnswerPipeline] = load_pipeline) -> None
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--gold", type=Path, default=Path("eval/gold.jsonl"))
     parser.add_argument("--output-dir", type=Path, default=Path("results"))
+    parser.add_argument("--analysis-cache", type=Path, default=Path("results/analysis_cache"))
+    parser.add_argument("--offline-analysis", action="store_true")
+    parser.add_argument("--request-interval", type=float, default=5)
+    parser.add_argument("--seed", type=int, default=42, help="Shared analysis-cache seed; generation is still stochastic")
+    parser.add_argument("--resume", action="store_true")
+    parser.add_argument("--corpus-revision", default="current")
     args = parser.parse_args()
     pipeline = None
+    original_analysis = None
     try:
         gold = [item for item in load_gold(args.gold) if item.reviewed]
         if not gold:
@@ -139,14 +161,46 @@ def main(pipeline_factory: Callable[[], AnswerPipeline] = load_pipeline) -> None
             if not path.exists():
                 atomic_text(path, "# Answer evaluation — not run\n\nNo reviewed gold items. No answer metrics have been computed.\n")
             parser.exit(1, "Not run: no reviewed gold items.\n")
+        if not 0 <= args.request_interval <= 60:
+            raise ValueError("Request interval must be between 0 and 60 seconds")
+        settings = EvaluationSettings()
+        signature: dict[str, Any] = {
+            "gold": [item.model_dump() for item in gold], "model": settings.gemini_model,
+            "corpus_revision": args.corpus_revision, "seed": args.seed,
+            "analysis_signature": analysis_signature(),
+            "code": code_signature(["LegalRag/rag_pipeline.py", "LegalRag/citation_check.py", "retrieval/hybrid_retrieval.py", "retrieval/cross_encoder.py", "retrieval/lexical.py", "retrieval/usage.py", "retrieval/judgments.py", "db/embedder.py", "db/vector_store.py", "db/neo4j_store.py", "LLM/llm.py", "evaluator/LLM_evaluator.py", "eval/run_answer_eval.py", "eval/checkpoint.py", "legora/performance.py"]),
+            "packages": {name: version(name) for name in ("torch", "sentence-transformers", "qdrant-client", "google-genai", "rank-bm25")},
+        }
         pipeline = pipeline_factory()
-        summary, details = evaluate_answers(gold, pipeline)
+        runtime = getattr(pipeline, "settings", None)
+        signature["runtime_settings"] = {
+            name: getattr(runtime, name) for name in (
+                "gemini_model", "top_k", "rerank_k", "judgment_k", "pass_threshold", "max_attempts",
+                "use_bm25", "exact_id_lookup", "vector_search_workers", "batch_graph_expansion",
+                "enable_query_cache", "skip_judge_high_confidence", "external_timeout_seconds",
+            )
+        } if isinstance(runtime, Settings) else {}
+        checkpoint = RunCheckpoint(args.output_dir / "answer_checkpoints", signature, args.resume)
+        # The shared on-disk cache avoids repeating the completed retrieval analyses.
+        analyser = pipeline.retriever.hybrid.analyser
+        original_analysis = analyser.analyze_query
+        cache = AnalysisCache(args.analysis_cache, settings.gemini_model, args.seed,
+                              lambda question: original_analysis(question, seed=args.seed),
+                              offline=args.offline_analysis)
+        analyser.analyze_query = lambda question, seed=None: cache.get(question)
+        with pace_gemini(args.request_interval):
+            summary, details = evaluate_answers(gold, pipeline, checkpoint)
         summary["gold_sha256"] = hashlib.sha256(args.gold.read_bytes()).hexdigest()
+        summary["resumed_answers"] = checkpoint.hits
         print(write_report(args.output_dir, summary, details))
     except Exception as error:
-        parser.exit(1, f"Answer evaluation failed ({type(error).__name__}); no incomplete batch was scored.\n")
+        record_incomplete(args.output_dir / "answer_eval.md", "Answer evaluation",
+                          f"Interrupted: {safe_error(error)}. No complete answer batch was scored. Completed-answer checkpoints are preserved; generation and judging still require Gemini quota.")
+        parser.exit(1, f"Answer evaluation failed ({safe_error(error)}); completed-answer checkpoints are preserved. No incomplete batch was scored.\n")
     finally:
         if pipeline is not None:
+            if original_analysis is not None:
+                pipeline.retriever.hybrid.analyser.analyze_query = original_analysis
             pipeline.close()
 
 

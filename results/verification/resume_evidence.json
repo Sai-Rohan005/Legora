@@ -1,0 +1,57 @@
+{
+  "verified_at_utc": "2026-11-18T13:11:34.259964+00:00",
+  "code_commit": "2477054cf3a2988148067d6dfebdd982357b5597",
+  "corpus": {
+    "source": "results/verification/corpus_stats.json",
+    "chunks": 4844,
+    "graph_nodes": 4927,
+    "graph_edges": 5985
+  },
+  "provision_snapshot": {
+    "sha256": "8baa5173b17799c6aec274eadf0925a380d00c852f3289347db06ab4e9c925b0",
+    "distinct_parsed_roots": 1519,
+    "note": "Parsed roots are not independently human-validated legal provision counts."
+  },
+  "local_tests": {
+    "command": "make test",
+    "passed": 380,
+    "failed": 0,
+    "coverage_percent": 76.00861731296514,
+    "coverage_scope": ".coveragerc; statements and branches",
+    "python": "3.13.2 (local); CI configured for 3.11"
+  },
+  "github_actions": {
+    "run_id": 44071723645,
+    "url": "https://github.com/Sai-Rohan005/Legora/actions/runs/44071723645",
+    "conclusion": "success",
+    "checks_job": "success",
+    "docker_job": "success",
+    "matches_local_code_commit": true,
+    "exact_ci_test_count": null,
+    "exact_ci_coverage_percent": null,
+    "log_access_status": 403
+  },
+  "gold": {
+    "sha256": "d2c7bb8ef645fd9afb115e7e4202c4368623f48cd6046f40fc424617842c16ae",
+    "drafts": 40,
+    "reviewed": 0,
+    "reviewed_answerable": 0,
+    "by_act": {
+      "OUT_OF_SCOPE": 10,
+      "BNS": 30
+    }
+  },
+  "unmeasured": {
+    "recall_at_5_before_after": null,
+    "mrr_before_after": null,
+    "unsupported_citation_rate_before_after": null,
+    "p95_latency_before_after": null,
+    "cohen_kappa": null
+  },
+  "blockers": [
+    "No human-reviewed gold questions.",
+    "No manual judge-answer labels.",
+    "Default latency/judge studies require 50 reviewed questions; only 40 total drafts currently exist.",
+    "Citation before/after comparison also requires a controlled baseline mode; the current answer evaluator reports only the enabled pipeline."
+  ]
+}

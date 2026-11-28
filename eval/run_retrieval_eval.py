@@ -22,9 +22,11 @@ from filelock import FileLock
 
 from LegalRag.query_analyser import Analyser, LegalQueryAnalysis
 from eval.models import GoldItem
+from eval.checkpoint import RunCheckpoint, code_signature, record_incomplete
 from eval.sample import provision_root
 from eval.storage import atomic_text, load_gold
 from legora.config import EvaluationSettings
+from legora.performance import pace_gemini, safe_error
 from retrieval.lexical import prepend_exact
 
 if TYPE_CHECKING:
@@ -283,14 +285,19 @@ def worst_failures(rows: list[dict], details: list[dict], limit: int = 10) -> li
 
 def evaluate(
     gold: list[GoldItem], configurations: list[Configuration], retriever: HybridRetriever,
-    cache: AnalysisCache, candidates: int,
+    cache: AnalysisCache, candidates: int, checkpoint: RunCheckpoint | None = None,
 ) -> tuple[list[dict], list[dict]]:
     """Collect per-question observations without using gold labels to construct retrieval queries."""
     rows, details = [], []
     eligible = sorted((item for item in gold if item.reviewed and item.answerable), key=lambda item: item.id)
     for item in eligible:
         for configuration in configurations:
-            outcome = run_configuration(item.question, configuration, retriever, cache, candidates)
+            key = item.id + ":" + configuration.name
+            outcome = checkpoint.get(key) if checkpoint is not None else None
+            if outcome is None:
+                outcome = run_configuration(item.question, configuration, retriever, cache, candidates)
+                if checkpoint is not None:
+                    checkpoint.put(key, outcome)
             for match in ("exact", "root"):
                 rows.append({"configuration": configuration.name, "id": item.id, "intent": item.intent, "match": match, **ranking_metrics(item, outcome["ranked_ids"], match, outcome["graph_ids"])})
             details.append({"configuration": configuration.name, "id": item.id, "intent": item.intent, "question": item.question, "expected_chunk_ids": item.expected_chunk_ids, "acceptable_alternates": item.acceptable_alternates, **outcome})
@@ -373,11 +380,17 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--bootstrap-samples", type=int, default=2000)
     parser.add_argument("--analysis-cache", type=Path, default=Path("results/analysis_cache"))
+    parser.add_argument("--request-interval", type=float, default=5, help="Seconds between Gemini calls; quota errors stop immediately")
+    parser.add_argument("--prepare-analysis-only", action="store_true", help="Fill the shared analysis cache without loading retrieval models")
+    parser.add_argument("--resume", action="store_true", help="Reuse completed pairs from a matching checkpoint; corpus must be unchanged")
+    parser.add_argument("--corpus-revision", default="current", help="Change this label whenever the corpus or graph changes")
     cache_mode = parser.add_mutually_exclusive_group()
     cache_mode.add_argument("--offline-analysis", action="store_true", help="Require cache hits; never call Gemini")
     cache_mode.add_argument("--refresh-analysis", action="store_true", help="Explicitly replace existing cached analyses")
     args = parser.parse_args()
-    if args.candidates < 10 or args.bootstrap_samples < 1 or not 0 <= args.seed < 2**32:
+    if args.resume and args.refresh_analysis:
+        parser.error("--resume cannot be combined with --refresh-analysis")
+    if args.candidates < 10 or args.bootstrap_samples < 1 or not 0 <= args.seed < 2**32 or not 0 <= args.request_interval <= 60:
         parser.error("Require candidates >= 10, bootstrap-samples >= 1, and a 32-bit unsigned seed")
     overrides = {name: getattr(args, name) for name in ("act_filter", "multi_query", "rerank", "legal_boost", "graph", "bm25", "exact_id_lookup") if getattr(args, name) is not None}
     configurations = [Configuration(**{**asdict(CONFIGURATIONS[name]), **overrides}) for name in dict.fromkeys(args.configs)]
@@ -412,13 +425,36 @@ def main() -> None:
             return analyser.analyze_query(question, seed=args.seed)
 
         cache = AnalysisCache(args.analysis_cache, settings.gemini_model, args.seed, analyse, args.offline_analysis, args.refresh_analysis)
+        signature = {
+            "gold": [item.model_dump() for item in gold], "configurations": [asdict(config) for config in configurations],
+            "seed": args.seed, "candidates": args.candidates, "collection": args.collection,
+            "corpus_revision": args.corpus_revision, "exact_search": not args.approximate_search,
+            "models": [settings.gemini_model, args.embedder_model, args.reranker_model],
+            "code": code_signature(["eval/run_retrieval_eval.py", "eval/checkpoint.py", "retrieval/hybrid_retrieval.py", "retrieval/cross_encoder.py", "retrieval/lexical.py", "db/embedder.py", "db/vector_store.py", "db/neo4j_store.py", "legora/performance.py"]),
+            "analysis_signature": cache.signature,
+            "packages": {name: version(name) for name in ("torch", "sentence-transformers", "qdrant-client", "rank-bm25")},
+        }
+        checkpoint = None
         seed_everything(args.seed)
-        with live_retriever(configurations, settings, args.collection, args.embedder_model, args.reranker_model, not args.approximate_search) as retriever:
-            rows, details = evaluate(gold, configurations, retriever, cache, args.candidates)
-            embedding_config = getattr(getattr(retriever.embedder.model[0], "auto_model", None), "config", None)
-            model_revisions = {"embedder": getattr(embedding_config, "_commit_hash", None)}
-            if any(configuration.rerank for configuration in configurations):
-                model_revisions["reranker"] = getattr(retriever.reranker.model.model.config, "_commit_hash", None)
+        with pace_gemini(args.request_interval):
+            # Complete/reuse analysis before expensive models or partial retrieval work.
+            if any(config.act_filter or config.multi_query or config.rerank for config in configurations):
+                for item in gold:
+                    print(f"Preparing analysis {item.id}", flush=True)
+                    cache.get(item.question)
+            if args.prepare_analysis_only:
+                print(f"Analysis preparation complete for {len(gold)} reviewed questions; no retrieval scores computed.")
+                return
+            signature["analysis_outputs"] = {
+                item.id: cache.get(item.question).model_dump() for item in gold
+            } if any(config.act_filter or config.multi_query or config.rerank for config in configurations) else {}
+            checkpoint = RunCheckpoint(args.output_dir / "retrieval_checkpoints", signature, args.resume)
+            with live_retriever(configurations, settings, args.collection, args.embedder_model, args.reranker_model, not args.approximate_search) as retriever:
+                rows, details = evaluate(gold, configurations, retriever, cache, args.candidates, checkpoint)
+                embedding_config = getattr(getattr(retriever.embedder.model[0], "auto_model", None), "config", None)
+                model_revisions = {"embedder": getattr(embedding_config, "_commit_hash", None)}
+                if any(configuration.rerank for configuration in configurations):
+                    model_revisions["reranker"] = getattr(retriever.reranker.model.model.config, "_commit_hash", None)
         metadata = {
             "status": "completed", "eligible_questions": len(gold), "gold_sha256": hashlib.sha256(args.gold.read_bytes()).hexdigest(),
             "seed": args.seed, "bootstrap_samples": args.bootstrap_samples, "confidence_level": 0.95,
@@ -429,13 +465,16 @@ def main() -> None:
             "embedder_model": args.embedder_model, "reranker_model": args.reranker_model,
             "analysis_model": settings.gemini_model, "analysis_signature": cache.signature,
             "analysis_cache_hits": cache.hits, "analysis_cache_misses": cache.misses,
+            "resumed_pairs": checkpoint.hits if checkpoint else 0, "corpus_revision": args.corpus_revision,
             "configurations": [asdict(configuration) for configuration in configurations],
             "packages": {name: version(name) for name in ("torch", "sentence-transformers", "qdrant-client", "google-genai", "numpy", "rank-bm25")},
         }
         report = write_reports(args.output_dir, aggregate(rows, args.seed, args.bootstrap_samples), aggregate(rows, args.seed, args.bootstrap_samples, by_intent=True), worst_failures(rows, details), details, metadata)
         print(report)
     except Exception as error:
-        parser.exit(1, f"Evaluation failed ({type(error).__name__}); check corpus availability, configuration, and analysis cache.\n")
+        record_incomplete(args.output_dir / "retrieval_ablation.md", "Retrieval ablation",
+                          f"Interrupted: {safe_error(error)}. No complete comparison was scored. Cached analyses and completed-pair checkpoints are preserved; resume only with unchanged inputs/corpus.")
+        parser.exit(1, f"Evaluation failed ({safe_error(error)}); analysis cache and completed-pair checkpoints are preserved. No incomplete batch was scored.\n")
     finally:
         if analyser is not None:
             analyser.client.close()
