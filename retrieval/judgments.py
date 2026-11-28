@@ -3,6 +3,7 @@ import logging
 from legora.usage import track_llm
 from legora.config import get_settings
 from legora.performance import call_external
+from legora.llm_client import create_client
 
 from google import genai
 from google.genai import types
@@ -16,7 +17,7 @@ class LegalQueryRewriter:
     def __init__(self, api_key):
 
         self.model = get_settings().gemini_model
-        self.client = genai.Client(
+        self.client = create_client(get_settings(), genai.Client,
             api_key=api_key,
             http_options=types.HttpOptions(timeout=int(get_settings().external_timeout_seconds * 1000), retry_options=types.HttpRetryOptions(attempts=1))
         )

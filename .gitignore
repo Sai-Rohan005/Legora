@@ -131,3 +131,8 @@ pnpm-lock.yaml
 .mypy_cache/
 .ruff_cache/
 /logs/
+/data/*.lock
+/results/benchmark_analysis_cache/
+/docs/results/benchmark_checkpoints/
+/results/loadtests/
+/.venv-loadtest/

@@ -4,6 +4,7 @@
 !.env.example
 venv
 .venv
+.venv-loadtest
 __pycache__
 **/__pycache__
 *.py[cod]

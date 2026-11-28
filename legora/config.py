@@ -44,6 +44,8 @@ class Settings(ClientSettings):
 
     use_bm25: bool = False
     use_langgraph: bool = False
+    stub_llm: bool = False
+    stub_llm_latency_ms: float = Field(default=100, ge=0, le=30000, allow_inf_nan=False)
     vector_search_workers: int = Field(default=1, ge=1, le=16)
     batch_graph_expansion: bool = False
     enable_query_cache: bool = False

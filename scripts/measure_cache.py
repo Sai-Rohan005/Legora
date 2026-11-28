@@ -41,8 +41,13 @@ def load_queries(path: Path, query_file: Path | None = None) -> list[tuple[str, 
     """Use reviewed gold questions; an explicit text file supplies fallback queries, one per line."""
     if path.exists():
         records = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
-        queries = [(str(row.get("id", index)), row.get("question", row.get("query", "")))
-                   for index, row in enumerate(records) if row.get("reviewed") is True]
+        if records and "gold_provisions" in records[0]:
+            from eval.benchmark_data import load_final_gold
+
+            queries = [(item.id, item.question) for item in load_final_gold(path) if item.split == "dev"]
+        else:
+            queries = [(str(row.get("id", index)), row.get("question", row.get("query", "")))
+                       for index, row in enumerate(records) if row.get("reviewed") is True]
     elif query_file is not None:
         queries = [(str(index), text.strip()) for index, text in enumerate(query_file.read_text().splitlines())
                    if text.strip()]

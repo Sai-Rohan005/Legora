@@ -11,6 +11,7 @@ from google.genai import types
 from legora.usage import track_llm
 from legora.config import EvaluationSettings, Settings, get_settings
 from legora.performance import call_external
+from legora.llm_client import create_client
 
 logger = logging.getLogger(__name__)
 
@@ -53,7 +54,7 @@ class LegalLLMEvaluator:
         if not self.api_key or not self.api_key.strip():
             raise ValueError("GEMINI_API_KEY is required for judge evaluation")
 
-        self.client = genai.Client(
+        self.client = create_client(settings, genai.Client,
             api_key=self.api_key,
             http_options=types.HttpOptions(timeout=int(settings.external_timeout_seconds * 1000), retry_options=types.HttpRetryOptions(attempts=1))
         )

@@ -1,0 +1,3 @@
+# Optional client tooling; keep gevent/Locust out of the API runtime image.
+locust==2.37.10
+pydantic-settings==2.16.3

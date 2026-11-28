@@ -1,0 +1,241 @@
+id,origin,decision,human_authored,question,act,gold_provisions,source_chunk_id,provision_reference,source_text,notes
+candidate-bns-001,llm,pending,,"If I publish someone's name who was allegedly a victim of a crime like sexual assault, what is the punishment?",BNS,"[""BNS-72""]",BNS-72,"Section 72, BNS","72. Disclosure of identity of victim of certain offences, etc.—(1) Whoever prints or publishes the
+name or any matter which may make known the identity of any person against whom an offence under
+section 64 or section 65 or section 66 or section 67 or section 68 or section 69 or section 70 or section 71
+is alleged or found to have been committed (hereafter in this section referred to as the victim) shall be
+punished with imprisonment of either description for a term which may extend to two years and shall also
+be liable to fine.
+(2) Nothing in sub-section (1) extends to any printing or publication of the name or any matter which
+may make known the identity of the victim if such printing or publication is—
+(a) by or under the order in writing of the officer-in-charge of the police station or the police
+officer making the investigation into such offence acting in good faith for the purposes of such
+investigation; or
+
+(b) by, or with the authorisation in writing of, the victim; or
+(c) where the victim is dead or a child or of unsound mind, by, or with the authorisation in
+writing of, the next of kin of the victim:
+Provided that no such authorisation shall be given by the next of kin to anybody other than the
+chairman or the secretary, by whatever name called, of any recognised welfare institution or organisation.
+Explanation.
+—For the purposes of this sub-section, “recognised welfare institution or organisation”
+means a social welfare institution or organisation recognised in this behalf by the Central Government or
+the State Government.",
+candidate-bnss-001,llm,pending,,"If I am held in a place that the government has declared a jail, does that count as being detained?",BNSS,"[""BNSS-301""]",BNSS-301,"Section 301, BNSS","301. In this Chapter,—
+(a) ""detained"" includes detained under any law providing for preventive
+detention;
+Statements of
+accused not to
+be used.
+Non-
+application of
+Chapter.
+Definitions.
+(b) ""prison"" includes,—
+(i) any place which has been declared by the State Government, by general
+or special order, to be a subsidiary jail;
+(ii) any reformatory, Borstal institution or other institution of a like nature.",
+candidate-bsa-001,llm,pending,,"If I sell something to my lawyer, do they have to prove they didn't take advantage of me?",BSA,"[""BSA-114""]",BSA-114,"Section 114, BSA","114. Where there is a question as to the good faith of a transaction between parties,
+one of whom stands to the other in a position of active confidence, the burden of proving the good faith of the transaction is on the party who is in a position of active confidence.
+Illustrations.
+(a) The good faith of a sale by a client to an advocate is in question in a suit brought by the client. The burden of proving the good faith of the transaction is on the advocate.
+(b) The good faith of a sale by a son just come of age to a father is in question in a suit brought by the son. The burden of proving the good faith of the transaction is on the father.
+Burden of proving fact especially within knowledge.
+Burden of proving death of person known to have been alive within thirty years.
+Burden of proving that person is alive who has not been heard of for seven years.
+Burden of proof as to relationship in the cases of partners,
+landlord and tenant,
+principal and agent.
+Burden of proof as to ownership.
+Proof of good faith in transactions where one party is in relation of active confidence.
+Presumption as to certain offences.
+Birth during marriage,
+conclusive proof of legitimacy.
+Presumption as to abetment of suicide by a married woman.
+Presumption as to dowry death.
+Court may presume existence of certain facts.",
+candidate-constitution-001,llm,pending,,What happens if the Legislative Council takes too long to approve a bill passed by the Legislative Assembly?,Constitution,"[""article_197""]",article_197,"Article 197, Constitution","197. Restriction on powers of Legislative Council as to Bills other
+than Money Bills.—(1) If after a Bill has been passed by the Legislative
+Assembly of a State having a Legislative Council and transmitted to the
+Legislative Council—
+
+(Part VI.—The States)
+(a) the Bill is rejected by the Council; or
+(b) more than three months elapse from the date on which the Bill is
+laid before the Council without the Bill being passed by it; or
+(c) the Bill is passed by the Council with amendments to which the
+Legislative Assembly does not agree;
+the Legislative Assembly may, subject to the rules regulating its procedure, pass the
+Bill again in the same or in any subsequent session with or without such amendments,
+if any, as have been made, suggested or agreed to by the Legislative Council and then
+transmit the Bill as so passed to the Legislative Council.
+(2) If after a Bill has been so passed for the second time by the
+Legislative Assembly and transmitted to the Legislative Council—
+(a) the Bill is rejected by the Council; or
+(b) more than one month elapses from the date on which the Bill is
+laid before the Council without the Bill being passed by it; or
+(c) the Bill is passed by the Council with amendments to which the
+Legislative Assembly does not agree;
+the Bill shall be deemed to have been passed by the Houses of the Legislature of the
+State in the form in which it was passed by the Legislative Assembly for the second
+time with such amendments, if any, as have been made or suggested by the Legislative
+Council and agreed to by the Legislative Assembly.
+(3) Nothing in this article shall apply to a Money Bill.",
+human-001,human,pending,,,,,,,,
+human-002,human,pending,,,,,,,,
+human-003,human,pending,,,,,,,,
+human-004,human,pending,,,,,,,,
+human-005,human,pending,,,,,,,,
+human-006,human,pending,,,,,,,,
+human-007,human,pending,,,,,,,,
+human-008,human,pending,,,,,,,,
+human-009,human,pending,,,,,,,,
+human-010,human,pending,,,,,,,,
+human-011,human,pending,,,,,,,,
+human-012,human,pending,,,,,,,,
+human-013,human,pending,,,,,,,,
+human-014,human,pending,,,,,,,,
+human-015,human,pending,,,,,,,,
+human-016,human,pending,,,,,,,,
+human-017,human,pending,,,,,,,,
+human-018,human,pending,,,,,,,,
+human-019,human,pending,,,,,,,,
+human-020,human,pending,,,,,,,,
+human-021,human,pending,,,,,,,,
+human-022,human,pending,,,,,,,,
+human-023,human,pending,,,,,,,,
+human-024,human,pending,,,,,,,,
+human-025,human,pending,,,,,,,,
+human-026,human,pending,,,,,,,,
+human-027,human,pending,,,,,,,,
+human-028,human,pending,,,,,,,,
+human-029,human,pending,,,,,,,,
+human-030,human,pending,,,,,,,,
+candidate-bns-002,llm,pending,,"What does it mean if someone hides the fact that others are planning to fight against the government, and they do it to help those plans succeed?",BNS,"[""BNS-150""]",BNS-150,"Section 150, BNS","150. Concealing with intent to facilitate design to wage war.—Whoever by any act, or by any
+illegal omission, conceals the existence of a design to wage war against the Government of India,
+intending by such concealment to facilitate, or knowing it to be likely that such concealment will
+facilitate, the waging of such war, shall be punished with imprisonment of either description for a term
+which may extend to ten years, and shall also be liable to fine.",
+candidate-bnss-002,llm,pending,,"If a mistake is made in a legal document, does that mean the seizure of my property is invalid?",BNSS,"[""BNSS-512""]",BNSS-512,"Section 512, BNSS","512. No attachment made under this Sanhita shall be deemed unlawful, nor shall any
+person making the same be deemed a trespasser, on account of any defect or want of form
+in the summons, conviction, writ of attachment or other proceedings relating thereto.
+Non-
+compliance
+with provisions
+of section 183
+or section 316.
+Effect of
+omission to
+frame, or
+absence of, or
+error in,
+charge.
+Finding or
+sentence when
+reversible by
+reason of
+error,
+omission or
+irregularity.
+Defect or
+error not to
+make
+attachment
+unlawful.",
+candidate-bsa-002,llm,pending,,"If I know something that others don't, do I have to prove it?",BSA,"[""BSA-109""]",BSA-109,"Section 109, BSA","109. When any fact is especially within the knowledge of any person, the burden of proving that fact is upon him.
+Illustrations.
+(a) When a person does an act with some intention other than that which the character and circumstances of the act suggest, the burden of proving that intention is upon him.
+(b) A is charged with travelling on a railway without a ticket. The burden of proving that he had a ticket is on him.",
+candidate-constitution-002,llm,pending,,What does the law mean by 'the State'?,Constitution,"[""article_36""]",article_36,"Article 36, Constitution","36. Definition.—In this Part, unless the context otherwise requires, “the
+State” has the same meaning as in Part III.",
+candidate-bns-003,llm,pending,,"If I am sentenced to more than a year in prison, how long can I be kept in isolation?",BNS,"[""BNS-11""]",BNS-11,"Section 11, BNS","11. Solitary confinement.—Whenever any person is convicted of an offence for which under this
+Sanhita the Court has power to sentence him to rigorous imprisonment, the Court may, by its sentence,
+
+order that the offender shall be kept in solitary confinement for any portion or portions of the
+imprisonment to which he is sentenced, not exceeding three months in the whole, according to the
+following scale, namely: —
+(a) a time not exceeding one month if the term of imprisonment shall not exceed six months;
+(b) a time not exceeding two months if the term of imprisonment shall exceed six months and
+shall not exceed one year;
+(c) a time not exceeding three months if the term of imprisonment shall exceed one year.",
+candidate-bnss-003,llm,pending,,"Can the court go ahead with my case if I'm not there, but my lawyer is?",BNSS,"[""BNSS-355""]",BNSS-355,"Section 355, BNSS","355. (1) At any stage of an inquiry or trial under this Sanhita, if the Judge or Magistrate
+is satisfied, for reasons to be recorded, that the personal attendance of the accused before
+the Court is not necessary in the interests of justice, or that the accused persistently
+disturbs the proceedings in Court, the Judge or Magistrate may, if the accused is represented
+by an advocate, dispense with his attendance and proceed with such inquiry or trial in his
+absence, and may, at any subsequent stage of the proceedings, direct the personal attendance
+of such accused.
+Provision for
+inquiries and
+trial being held
+in absence of
+accused in
+certain cases.
+(2) If the accused in any such case is not represented by an advocate, or if the Judge
+or Magistrate considers his personal attendance necessary, he may, if he thinks fit and for
+reasons to be recorded by him, either adjourn such inquiry or trial, or order that the case of
+such accused be taken up or tried separately.
+Explanation.—For the purpose of this section, personal attendance of the accused
+includes attendance through audio-video electronic means.",
+candidate-bsa-003,llm,pending,,"If I'm asked a question in court that might make me look bad, can I refuse to answer?",BSA,"[""BSA-151""]",BSA-151,"Section 151, BSA","151. (1) If any such question relates to a matter not relevant to the suit or proceeding,
+except in so far as it affects the credit of the witness by injuring his character, the Court shall decide whether or not the witness shall be compelled to answer it, and may, if it thinks fit,
+warn the witness that he is not obliged to answer it.
+(2) In exercising its discretion, the Court shall have regard to the following considerations, namely:—
+(a) such questions are proper if they are of such a nature that the truth of the imputation conveyed by them would seriously affect the opinion of the Court as to the credibility of the witness on the matter to which he testifies;
+(b) such questions are improper if the imputation which they convey relates to matters so remote in time, or of such a character, that the truth of the imputation would not affect, or would affect in a slight degree, the opinion of the Court as to the credibility of the witness on the matter to which he testifies;
+(c) such questions are improper if there is a great disproportion between the importance of the imputation made against the witness's character and the importance of his evidence;
+(d) the Court may, if it sees fit, draw, from the witness's refusal to answer, the inference that the answer if given would be unfavourable.",
+candidate-constitution-003,llm,pending,,Can my 13-year-old work in a shop?,Constitution,"[""article_24""]",article_24,"Article 24, Constitution","24. Prohibition of employment of children in factories, etc.—No child
+below the age of fourteen years shall be employed to work in any factory or
+mine or engaged in any other hazardous employment.
+Right to Freedom of Religion",
+candidate-bns-004,llm,pending,,"If someone threatens to hurt me if I ask the police for help, what can happen to them?",BNS,"[""BNS-225""]",BNS-225,"Section 225, BNS","225. Threat of injury to induce person to refrain from applying for protection to public
+servant.—Whoever holds out any threat of injury to any person for the purpose of inducing that person
+to refrain or desist from making a legal application for protection against any injury to any public servant
+legally empowered as such to give such protection, or to cause such protection to be given, shall be
+punished with imprisonment of either description for a term which may extend to one year, or with fine,
+or with both.",
+candidate-bnss-004,llm,pending,,"If the police search my home with a warrant and find something, where do they take it?",BNSS,"[""BNSS-104""]",BNSS-104,"Section 104, BNSS","104. When, in the execution of a search-warrant at any place beyond the local
+jurisdiction of the Court which issued the same, any of the things for which search is made,
+are found, such things, together with the list of the same prepared under the provisions
+hereinafter contained, shall be immediately taken before the Court issuing the warrant,
+unless such place is nearer to the Magistrate having jurisdiction therein than to such Court,
+in which case the list and things shall be immediately taken before such Magistrate; and,
+unless there be good cause to the contrary, such Magistrate shall make an order authorising
+them to be taken to such Court.
+Recording of
+search and
+seizure
+through audio-
+video
+electronic
+means.
+Power of
+police officer
+to seize
+certain
+property.
+Attachment,
+forfeiture or
+restoration of
+property.
+D.—Miscellaneous",
+candidate-bsa-004,llm,pending,,"If I ask someone to show me a document I know they have, and then I look at it, do I have to use it as evidence if they ask me to?",BSA,"[""BSA-166""]",BSA-166,"Section 166, BSA","166. When a party calls for a document which he has given the other party notice to produce, and such document is produced and inspected by the party calling for its production, he is bound to give it as evidence if the party producing it requires him to do so.",
+candidate-constitution-004,llm,pending,,"If I'm convicted of a crime related to national security, can the President reduce my sentence?",Constitution,"[""article_72""]",article_72,"Article 72, Constitution","72. Power of President to grant pardons, etc., and to suspend, remit
+or commute sentences in certain cases.—(1) The President shall have the
+power to grant pardons, reprieves, respites or remissions of punishment or to
+suspend, remit or commute the sentence of any person convicted of any
+offence—
+(a) in all cases where the punishment or sentence is by a Court
+Martial;
+
+(Part V.—The Union)
+(b) in all cases where the punishment or sentence is for an offence
+against any law relating to a matter to which the executive power of the
+Union extends;
+(c) in all cases where the sentence is a sentence of death.
+(2) Nothing in sub-clause (a) of clause (1) shall affect the power
+conferred by law on any officer of the Armed Forces of the Union to suspend,
+remit or commute a sentence passed by a Court Martial.
+(3) Nothing in sub-clause (c) of clause (1) shall affect the power to
+suspend, remit or commute a sentence of death exercisable by the Governor 1***
+of a State under any law for the time being in force.",

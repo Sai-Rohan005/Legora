@@ -2,7 +2,7 @@ PYTHON ?= $(if $(wildcard venv/bin/python),venv/bin/python,python3)
 
 .PHONY: test lint typecheck ingest
 lint:
-	$(PYTHON) -m ruff check api legora eval scripts LegalRag/citation_check.py LegalRag/langgraph_pipeline.py retrieval/lexical.py
+	$(PYTHON) -m ruff check api legora eval scripts loadtests LegalRag/citation_check.py LegalRag/langgraph_pipeline.py retrieval/lexical.py
 	$(PYTHON) -m ruff check --select E9,F63,F7,F82 .
 
 typecheck:

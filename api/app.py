@@ -119,6 +119,17 @@ def create_app(
 
     application = FastAPI(title="Legora", lifespan=lifespan, debug=False)
 
+    @application.middleware("http")
+    async def benchmark_mode(request: Request, call_next: Any) -> Any:
+        """Attest the configured mode so load clients cannot mislabel a stubbed response as real."""
+        response = await call_next(request)
+        configuration = request.app.state.settings
+        response.headers["X-Legora-LLM-Mode"] = "stubbed-llm" if configuration.stub_llm else "real-llm"
+        response.headers["X-Legora-Data-Caches"] = (
+            "enabled" if configuration.enable_query_cache and not configuration.disable_cache else "disabled-or-partial"
+        )
+        return response
+
     @application.exception_handler(RequestValidationError)
     async def validation_error(request: Request, error: RequestValidationError) -> JSONResponse:
         """Return field locations and error types without reflecting user input."""

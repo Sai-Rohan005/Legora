@@ -6,6 +6,7 @@ from typing import List, Optional
 from legora.usage import track_llm
 from legora.config import EvaluationSettings, Settings, get_settings
 from legora.performance import QueryCache, call_external, normalize_query
+from legora.llm_client import create_client
 
 logger = logging.getLogger(__name__)
 
@@ -30,7 +31,7 @@ class Analyser:
         self.model = settings.gemini_model
         self.query_cache = QueryCache(name="query", disabled=settings.disable_cache in {"all", "query"})
         self.query_cache.enabled = getattr(settings, "enable_query_cache", False)
-        self.client = genai.Client(
+        self.client = create_client(settings, genai.Client,
             api_key=settings.gemini_api_key.get_secret_value(),
             http_options=types.HttpOptions(timeout=int(settings.external_timeout_seconds * 1000), retry_options=types.HttpRetryOptions(attempts=1))
         )

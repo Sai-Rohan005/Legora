@@ -9,6 +9,10 @@ source =
     LegalRag.citation_check
     eval.run_answer_eval
     eval.run_retrieval_eval
+    eval.benchmark_data
+    eval.run_benchmark
+    scripts.generate_candidates
+    scripts.review_candidates
     eval.checkpoint
     eval.generate
     eval.review
@@ -16,6 +20,10 @@ source =
     eval.profile_pipeline
     legora.performance
     legora.usage
+    legora.llm_client
+    loadtests.workload
+    loadtests.report
+    loadtests.run
     scripts.measure_cache
     scripts.ingest
     scripts.statute_layout

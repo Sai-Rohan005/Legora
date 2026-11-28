@@ -45,6 +45,7 @@ class UsageSummary(BaseModel):
     request_id: str
     status: Literal["ok", "error"]
     llm_calls: int
+    stub_llm_calls: int = 0
     llm_failures: int
     prompt_tokens: TokenCounts
     completion_tokens: TokenCounts
@@ -69,6 +70,7 @@ class RequestUsage:
     started: float = field(default_factory=perf_counter)
     status: Literal["ok", "error"] = "ok"
     llm_calls: int = 0
+    stub_llm_calls: int = 0
     llm_failures: int = 0
     embedding_calls: int = 0
     embedding_failures: int = 0
@@ -90,6 +92,7 @@ class RequestUsage:
             return UsageSummary(
                 request_id=self.request_id, status=self.status,
                 llm_calls=self.llm_calls, llm_failures=self.llm_failures,
+                stub_llm_calls=self.stub_llm_calls,
                 prompt_tokens=self.prompt_tokens.model_copy(),
                 completion_tokens=self.completion_tokens.model_copy(),
                 thought_tokens=self.thought_tokens, provider_cached_tokens=self.provider_cached_tokens,
@@ -226,6 +229,14 @@ def track_llm(function: Callable[P, T]) -> Callable[P, T]:
         metrics = current_usage.get()
         if metrics is None:
             return function(*args, **kwargs)
+        if getattr(getattr(function, "__self__", None), "_legora_stub", False) is True:
+            with metrics.lock:
+                metrics.stub_llm_calls += 1
+            started = perf_counter()
+            try:
+                return function(*args, **kwargs)
+            finally:
+                record_stage("stub_llm_calls", (perf_counter() - started) * 1000)
         started = perf_counter()
         with metrics.lock:
             metrics.llm_calls += 1

@@ -1,0 +1,8 @@
+services:
+  api:
+    command: [python, -m, uvicorn, api.app:app, --host, 0.0.0.0, --port, "8000", --workers, "1"]
+    environment:
+      STUB_LLM: ${LEGORA_BENCH_STUB_LLM:-true}
+      STUB_LLM_LATENCY_MS: ${LEGORA_BENCH_STUB_LATENCY_MS:-100}
+      ENABLE_QUERY_CACHE: "true"
+      DISABLE_CACHE: ""

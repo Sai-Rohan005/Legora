@@ -480,3 +480,214 @@ against [Gemini pricing](https://ai.google.dev/gemini-api/docs/pricing#gemini-2.
 Other models have no assumed price. These are estimated token list-price costs,
 not invoices: free-tier allowances, provider caching discounts, tools and local
 embedding/infrastructure costs are excluded. Numeric output is not display-rounded.
+
+## Human-verified retrieval benchmark
+
+This benchmark has its own schema and human-review gate. Generated questions are
+**candidates, never ground truth**. Existing `eval/gold.jsonl` reviews are not
+silently converted into this dataset. The target is exactly 100 accepted questions
+across all four acts, including at least 30 questions you write independently.
+Authorship is your explicit attestation; software cannot independently prove it
+or decide whether the legal labels are correct.
+
+Draft candidates from a real stored-chunk snapshot, or omit `--catalog` to scroll
+the configured Qdrant `legal_rag` collection:
+
+```bash
+python -m scripts.generate_candidates --catalog eval/provisions.jsonl
+# Optional: prepare the source/sampling plan without using Gemini.
+python -m scripts.generate_candidates --catalog eval/provisions.jsonl --prepare-only
+python -m scripts.review_candidates export
+```
+
+Sampling is seeded and balanced across distinct provision roots in BNS, BNSS,
+BSA and the Constitution. The default plan samples 25 roots per act; generation
+visits the acts in round-robin order. You can stop/resume with `--limit` without
+overwriting saved drafts. A 70-candidate pool plus 30 human questions can form
+the final 100, while the default 100-candidate pool gives room for rejections.
+`data/candidates.jsonl` retains each question's exact source chunk ID and readable
+section/article reference. The source snapshot and sampling/model manifest are
+stored alongside it.
+
+The prompt requests everyday scenarios and paraphrases. Generation rejects
+explicit act/section references and copied source words of at least five letters
+that occur in at most two distinct provisions (`--rare-max-df` changes this rule).
+Overlapping chunks count once per provision. This is an auditable overlap
+heuristic, not a guarantee against semantic or lexical bias; inspect questions
+for unnatural phrasing and copied legal terminology during review.
+Failed drafts receive explicit retry feedback. Sources still failing after three
+tries are skipped and recorded in `data/candidates.rejections.jsonl`; they are
+not silently approved. Quota/upstream failures stop generation and preserve progress.
+
+Open `data/candidate_review.csv`. Read each source, edit the question and
+`gold_provisions` (a JSON list of stored chunk/root IDs), then set `decision` to
+`accept` or `reject`. Additional valid provisions are welcome; recall treats all
+listed provisions as relevant targets. The `act` column is the primary act for
+per-act reporting, even when extra supporting provisions cross acts. Sources can
+also be inspected with:
+
+```bash
+python -m scripts.review_candidates show --id BNS-303
+```
+
+Write at least 30 questions in the blank `human-*` rows, label them from source
+text, set `human_authored=yes`, and explicitly accept them. Editing an LLM draft
+does not make it hand-authored. Re-exporting the CSV appends new drafts while
+preserving existing edits. Finalize only after you have exactly 100 accepted rows:
+
+```bash
+python -m scripts.review_candidates finalize
+```
+
+This writes `data/gold_questions.jsonl` with exactly `id`, `question`, `act`,
+`gold_provisions`, and `split` (`dev`/`test`). Chunk labels are normalized to root
+provisions. A receipt binds the gold bytes, source snapshot, review CSV, candidate
+file and authorship provenance. Re-finalization requires a new version/output;
+approved files are not silently replaced. Questions sharing any supporting root,
+including through multi-provision chains, stay in one split. Splitting is seeded,
+approximately stratified by act and targets 20% test; exact counts depend on
+connected groups. Every act must occur in both splits, or finalization fails.
+
+Tune only on dev, then freeze the complete experiment after the last dev run:
+
+```bash
+python -m eval.run_benchmark --split dev --corpus-revision statutes-v1
+python -m eval.run_benchmark --split dev --corpus-revision statutes-v1 \
+  --freeze-plan data/benchmark_plan.json --resume
+python -m eval.run_benchmark --split test --corpus-revision statutes-v1 \
+  --frozen-plan data/benchmark_plan.json --final-evaluation
+```
+
+The test gate checks the frozen gold/configuration/code/package fingerprint
+before query analysis. A test-exposure lock prevents evaluating the same gold
+version with changed settings; interruptions can resume the same protocol with
+`--resume`. The analysis cache is separated by split and checkpoint fingerprints
+include the actual analysis outputs. Freeze the corpus and model versions while
+running and update `--corpus-revision` after ingestion/graph changes. A revision
+label is your assertion, not an automatic content hash of live databases.
+The tools cannot prevent someone from opening the test labels or deleting locks;
+if test results influence a change, collect a new independent test set.
+The cache-cost experiment also uses **dev only** when given this new gold schema.
+
+The four fixed ablations share one retrieval implementation:
+
+1. Original-question dense search without an act filter.
+2. Dense search plus query-analysis act filtering and multi-query expansion.
+3. The same candidates plus the cross-encoder reranker, without legal-boost heuristics.
+4. The same ranked results plus Neo4j expansion from the top ten seeds.
+
+No gold act or support label enters query analysis. Candidate budgets are identical;
+BM25 and exact-ID shortcuts are disabled for these comparisons. Metrics are
+root-provision Recall@1/3/5/10, candidate-budget-truncated MRR and Hit@10, per
+primary act and overall, with question-level bootstrap 95% intervals and counts.
+Duplicate chunks consume ranking positions. Graph context is unranked and has a
+separate context-recall measure; it cannot be credited with a fictional Recall@5
+gain. The report includes observed deltas and explicitly marks components with
+no observed gain or mixed results. Small-sample intervals are not proof of
+statistical significance or equivalence.
+
+`--answers` optionally spends one Gemini generation per question/configuration
+at temperature zero, then runs the deterministic citation check without an
+extra judge. This uses the normal backend environment configuration. It measures
+single-pass answer citation-source presence, not production retry-loop quality
+or legal correctness. Uncited answers are excluded from the pass-rate denominator
+and the cited-answer count is shown. Without the flag this metric is unmeasured.
+Freeze/test must use the same answer-check option.
+
+Results go to `docs/results/benchmark.md` and `benchmark.csv`, with commit hash,
+dirty-worktree flag, models, corpus revision and complete config in the header.
+Split-specific reports preserve dev/test outputs; per-question IDs and retrieved
+versus expected provisions are in `benchmark_<split>_details.jsonl`. CSV files
+have two `#` metadata lines before their column header. Missing review labels,
+failed dependencies or interrupted runs produce no fabricated scores; completed
+pairs can be resumed from checkpoints. Run `make test` for hand-computed metric,
+review, split and holdout-gate tests.
+
+## Local load tests with Locust
+
+These are **local benchmark results, not production numbers**. The API serves
+`POST /query` with `query`, optional `top_k`, `include_graph` and
+`include_judgments`. The load workload includes graph expansion and sets
+`include_judgments=false`, keeping the Indian Kanoon provider out of the measurement.
+It samples only the dev split of `data/gold_questions.jsonl`; if that file is
+absent, four synthetic example questions are used and labeled as fallback input.
+An existing but invalid/empty gold file causes an error rather than silently
+changing the workload. The exact query population is frozen and hashed per run.
+
+Install the optional client tools in a separate environment so Locust/gevent do
+not affect the API runtime:
+
+```bash
+python3 -m venv .venv-loadtest
+.venv-loadtest/bin/python -m pip install -r requirements-loadtest.txt
+# Start Docker Desktop/Engine and ensure the stored corpus is available first.
+sh scripts/run_loadtests.sh
+```
+
+The runner builds the API image, starts the Compose stack, checks that Qdrant
+and Neo4j contain data, and runs nine headless phases. Stubbed-LLM phases use
+1, 5, 10 and 25 users, each initially cold and then prewarmed. One additional
+one-user phase uses the real LLM. Default active time is 120 seconds per phase,
+with up to 60 seconds of bounded request draining; `--duration` accepts 120–180
+active seconds. Query/think streams use seed 42 and think time is uniform over
+1–3 seconds. The default client deadline is 60 seconds. `--no-build` reuses the
+local image. The controller accepts only loopback targets.
+Before changing Compose services it requires 10 GiB of host free space; the
+threshold is configurable with `--min-free-gib` and is recorded in the manifest.
+This is a preflight minimum, not a guarantee that an image/model download will fit.
+
+Each phase gets a fresh single-worker API process. Cold means empty in-process
+analysis/embedding LRUs at the start, which fill during traffic. Warm restarts
+the API and runs one sequential query pass before measurement. That pass and
+model startup are excluded; the OS, model-file and database caches are not
+flushed. Finite LRUs may evict entries. Per-phase client counters retain observed
+data-cache hits/misses from successful responses. Restarting also discards work
+still queued after a client timeout. The existing API query lock remains enabled:
+more users measure queueing, not parallel inference inside one worker.
+
+`STUB_LLM=true` replaces runtime Gemini analysis, generation, judging and query
+rewriting with deterministic fixtures and a fixed delay per call
+(`STUB_LLM_LATENCY_MS=100`). Analysis retains the original query without an act
+filter. The fake judge accepts the first draft and the generated answer visibly
+says `STUB_LLM: LOCAL LOAD TEST ONLY`; it is not legal content or a quality score.
+The real embedder, vector searches, reranker, Neo4j expansion and LRUs remain
+active. Stub calls are counted separately as `usage.stub_llm_calls`, never as
+provider calls/tokens. Health probing Gemini in this mode checks the local
+substitute, and all HTTP responses identify the mode through
+`X-Legora-LLM-Mode`. The load client rejects mode mismatches.
+
+Real-LLM mode uses real query analysis, generation, judging and possible retries;
+its workload can differ from the stub's. Do not subtract the two latency numbers
+and call the difference pure provider latency, or compare their answer quality.
+The low-concurrency real phase makes actual provider calls and is subject to
+your quota/billing. The script reapplies the base `.env` API configuration on exit;
+check the report's restoration status if interrupted or Docker fails. Normal use
+should retain `STUB_LLM=false`.
+
+Raw Locust statistics, history, failures, exceptions, client counters and a
+progress manifest are saved under `results/loadtests/<run-id>/` (gitignored).
+The report is `docs/results/loadtest.md`, and an archived copy is kept in each
+run directory. It records the actual machine/OS/RAM/CPU, Docker VM resources
+when available, client package versions, commit and dirty status, API image,
+server configuration, query hash, phase timings and exit codes. It reports RPS,
+p50/p95/p99, error rate, identifiable timeouts and unfinished requests. Generic
+HTTP 502 errors may include upstream timeouts whose type is intentionally hidden
+by the API. Percentiles are Locust histogram estimates over completed samples;
+failures and client deadline censoring must be considered. Errors, exceptions,
+mode mismatches and killed requests are explicitly flagged. Missing runs stay
+`NA`; no local measurement is represented as production capacity.
+
+Rebuild a report from existing CSVs without sending traffic:
+
+```bash
+.venv-loadtest/bin/python -m loadtests.report \
+  results/loadtests/<run-id>/manifest.json --output docs/results/loadtest.md
+```
+
+Client settings use the `LEGORA_LOAD_` prefix, for example
+`LEGORA_LOAD_SEED`, `LEGORA_LOAD_TOP_K`, `LEGORA_LOAD_GOLD_PATH`,
+`LEGORA_LOAD_REQUEST_TIMEOUT_SECONDS`, `LEGORA_LOAD_THINK_MIN_SECONDS` and
+`LEGORA_LOAD_THINK_MAX_SECONDS`. `loadtests/locustfile.py` can also be run manually
+with [Locust's headless flags](https://docs.locust.io/en/2.37.10/running-without-web-ui.html);
+set `LEGORA_LOAD_EXPECTED_MODE` to match the running API. Run `make test` for the
+offline stub integration and hand-made CSV/error-report tests.
