@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from legora.usage import call_embedding
+
 import logging
 from legora.performance import QueryCache, normalize_query
 
@@ -20,7 +22,7 @@ class LegalEmbedder:
 
         logger.info("Loading embedding model: %s", model_name)
         self.model_name = model_name
-        self.query_cache = QueryCache()
+        self.query_cache = QueryCache(name="embedding")
 
         self.model = (
             SentenceTransformer(
@@ -37,7 +39,7 @@ class LegalEmbedder:
         texts: list[str]
     ):
 
-        return self.model.encode(
+        return call_embedding(self.model.encode,
             texts,
             normalize_embeddings=True,
             convert_to_numpy=True,
@@ -65,7 +67,7 @@ class LegalEmbedder:
             f"passages: {query}"
         )
 
-        return self.model.encode(
+        return call_embedding(self.model.encode,
             query,
             normalize_embeddings=True,
             convert_to_numpy=True

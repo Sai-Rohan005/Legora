@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from legora.usage import call_embedding
+
 from sentence_transformers import (
     SentenceTransformer
 )
@@ -45,7 +47,7 @@ class LegalRetriever:
     ):
 
         query_vector = (
-            self.model.encode(
+            call_embedding(self.model.encode,
                 query,
                 normalize_embeddings=True
             ).tolist()

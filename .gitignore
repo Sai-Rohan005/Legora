@@ -130,3 +130,4 @@ pnpm-lock.yaml
 !/data/statutes/README.md
 .mypy_cache/
 .ruff_cache/
+/logs/

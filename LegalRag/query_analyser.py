@@ -3,6 +3,7 @@ from google import genai
 from google.genai import types
 from pydantic import BaseModel
 from typing import List, Optional
+from legora.usage import track_llm
 from legora.config import EvaluationSettings, Settings, get_settings
 from legora.performance import QueryCache, call_external, normalize_query
 
@@ -27,7 +28,7 @@ class Analyser:
         if not settings.gemini_api_key or not settings.gemini_api_key.get_secret_value().strip():
             raise ValueError("GEMINI_API_KEY is required for uncached query analysis")
         self.model = settings.gemini_model
-        self.query_cache = QueryCache()
+        self.query_cache = QueryCache(name="query", disabled=settings.disable_cache in {"all", "query"})
         self.query_cache.enabled = getattr(settings, "enable_query_cache", False)
         self.client = genai.Client(
             api_key=settings.gemini_api_key.get_secret_value(),
@@ -84,7 +85,7 @@ class Analyser:
 
     def _analyze_query(self, query: str, seed: int | None) -> LegalQueryAnalysis:
         """Perform one schema-validated query analysis behind the LRU boundary."""
-        response = call_external(self.client.models.generate_content,
+        response = call_external(track_llm(self.client.models.generate_content),
             model=self.model,
             contents=f"""
         {self.SYSTEM_PROMPT}

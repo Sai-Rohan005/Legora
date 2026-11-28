@@ -1,0 +1,21 @@
+{
+  "gold": "eval/gold.jsonl",
+  "seed": 42,
+  "request_interval": 0,
+  "attempted_at": "2026-11-28T10:25:25.686857+00:00",
+  "selected_queries": 3,
+  "source_sha256": "db5e316bbd8f1fde1167589803efb5b21955a78b9f1d32091cccbd95db595016",
+  "model": "gemini-2.5-flash-lite",
+  "use_langgraph": false,
+  "top_k": 30,
+  "rerank_k": 5,
+  "max_attempts": 3,
+  "use_bm25": false,
+  "vector_search_workers": 1,
+  "batch_graph_expansion": false,
+  "prices_usd_per_1m": {
+    "prompt": "0.10",
+    "completion": "0.40"
+  },
+  "error": "Qdrant preflight failed (ResponseHandlingException)"
+}

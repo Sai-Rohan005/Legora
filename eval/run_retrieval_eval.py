@@ -86,9 +86,18 @@ class AnalysisCache:
 
     def get(self, question: str) -> LegalQueryAnalysis:
         """Validate disk hits; fail on corrupt/missing offline data instead of inventing analysis."""
+        from legora.usage import cache_disabled, record_cache
+
+        if cache_disabled("query", EvaluationSettings().disable_cache in {"all", "query"}):
+            record_cache("query_analysis_disk", hit=False, bypass=True)
+            if self.offline:
+                raise ValueError("Query cache disabled in --offline-analysis mode")
+            self.misses += 1
+            return LegalQueryAnalysis.model_validate(self.analyse(question))
         key = {"question": question, "model": self.model, "seed": self.seed, "signature": self.signature}
         digest = hashlib.sha256(json.dumps(key, sort_keys=True).encode()).hexdigest()
         if digest in self.memory:
+            record_cache("query_analysis_disk", hit=True)
             self.hits += 1
             return self.memory[digest]
         self.directory.mkdir(parents=True, exist_ok=True)
@@ -100,7 +109,9 @@ class AnalysisCache:
                     raise ValueError("Analysis cache key mismatch")
                 analysis = LegalQueryAnalysis.model_validate(cached["analysis"])
                 self.hits += 1
+                record_cache("query_analysis_disk", hit=True)
             else:
+                record_cache("query_analysis_disk", hit=False)
                 if self.offline:
                     raise ValueError("Analysis cache miss in --offline-analysis mode")
                 analysis = LegalQueryAnalysis.model_validate(self.analyse(question))

@@ -1,3 +1,4 @@
+from legora.usage import call_embedding
 
 from __future__ import annotations
 
@@ -39,7 +40,7 @@ class EmbeddingGenerator:
             for chunk in chunks
         ]
 
-        embeddings = self.model.encode(
+        embeddings = call_embedding(self.model.encode,
             texts,
             batch_size=batch_size,
             show_progress_bar=True,

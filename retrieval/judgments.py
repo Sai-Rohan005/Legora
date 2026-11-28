@@ -1,5 +1,6 @@
 import requests
 import logging
+from legora.usage import track_llm
 from legora.config import get_settings
 from legora.performance import call_external
 
@@ -41,7 +42,7 @@ Question:
 """
 
         response = (
-            call_external(self.client.models.generate_content,
+            call_external(track_llm(self.client.models.generate_content),
                 model=self.model,
                 contents=prompt
             )

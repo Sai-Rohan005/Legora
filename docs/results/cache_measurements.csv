@@ -1,0 +1,4 @@
+mode,paired_queries,avg_llm_calls,avg_prompt_tokens,avg_completion_tokens,avg_estimated_tokens,avg_embedding_calls,avg_latency_ms,avg_estimated_cost_usd
+off,0,,,,,,,
+cold,0,,,,,,,
+warm,0,,,,,,,

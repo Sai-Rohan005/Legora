@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from legora.usage import call_embedding
+
 from typing import List
 
 from sentence_transformers import (
@@ -37,7 +39,7 @@ class LegalEmbedder:
         texts: List[str]
     ):
 
-        return self.model.encode(
+        return call_embedding(self.model.encode,
             texts,
             normalize_embeddings=True,
             convert_to_numpy=True,
@@ -54,7 +56,7 @@ class LegalEmbedder:
     ):
 
         return (
-            self.model.encode(
+            call_embedding(self.model.encode,
                 query,
                 normalize_embeddings=True,
                 convert_to_numpy=True
@@ -71,7 +73,7 @@ class LegalEmbedder:
     ):
 
         return (
-            self.model.encode(
+            call_embedding(self.model.encode,
                 text,
                 normalize_embeddings=True,
                 convert_to_numpy=True

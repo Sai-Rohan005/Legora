@@ -412,3 +412,71 @@ mapping. No checkpointer, persistent graph state or additional model is enabled.
 
 Run `make test` for the offline suite, including first-draft success, citation
 repair, budget exhaustion, best-answer selection and API compatibility checks.
+
+## Request usage and cache measurement
+
+Every pipeline query, including the LangGraph path, has a context-local usage
+accumulator. `logs/usage.jsonl` receives one JSON line per completed or failed
+query; change `USAGE_LOG_PATH` to choose the destination. Successful `/query`
+responses include the same summary in the optional `usage` field. Logs contain
+counts, model names, correlation IDs and timings, never prompts, answers or keys.
+Log-write failures emit a fixed error message without replacing the query result.
+
+The wrappers cover Gemini analysis, Kanoon rewriting, generation and judging,
+plus the gold-drafting call and local embedding encodes in the ingestion/search
+helpers. LLM calls count physical attempts inside retries. Embedding calls count
+actual `encode` invocations, including one invocation for a batch, rather than
+cache lookups or individual texts. Usage follows copied worker contexts and
+counters are locked. Stage times include retries; nested stage durations overlap.
+
+`prompt_tokens` and `completion_tokens` each separate `actual` API-reported
+counts from `estimated` fallback counts. Completion totals include reported
+thinking tokens. Missing usage uses an offline Unicode word/punctuation
+tokenizer, explicitly identified in `estimated_tokenizer`; it is an approximation
+of text, not Gemini's tokenizer, and cannot reconstruct hidden thinking or API
+schema overhead. Failed calls with unseen output increment
+`unknown_completion_calls`, so their cost is left undefined rather than zero.
+
+The request-path data LRUs are `query` (analysis keyed by model, prompt,
+normalized question and seed) and `embedding` (model and normalized question).
+Both retain the existing `ENABLE_QUERY_CACHE` enablement flag.
+`DISABLE_CACHE=all`, `embedding`, or `query` overrides the corresponding data
+cache; blank leaves enablement unchanged. A bypass is recorded as both a miss
+and a bypass. The evaluation-only `query_analysis_disk` cache also respects
+`query`/`all`. Configuration LRUs (`settings`, `client_settings`) are counted
+separately and retain their singleton semantics. The BM25 corpus snapshot is an
+index, not an analysis/embedding response cache; these flags do not rebuild it.
+
+Run the experiment with the real reviewed gold questions:
+
+```bash
+python -m scripts.measure_cache --gold eval/gold.jsonl
+# Optional small pilot:
+python -m scripts.measure_cache --gold eval/gold.jsonl --limit 3
+# Default gold path is data/gold_questions.jsonl. If absent, supply your own list:
+python -m scripts.measure_cache --queries-file /path/to/questions.txt
+```
+
+The modes hold retrieval/generation options fixed: `off` bypasses both LRUs,
+`cold` clears them once before the batch, and `warm` repeats that batch without
+clearing. The experiment enables the data LRUs explicitly and runs in its own
+process. Cold mode can reuse entries populated earlier in its batch. Only query
+IDs completed in all three modes enter averages; raw failed-request counters
+are retained. Corpus preflight and one model startup are excluded. An optional
+`--request-interval` spaces Gemini calls, and any such waiting is included in
+query latency. Fixed order, server caches and stochastic retries can affect the
+comparison; inspect attempts and citation precision in the raw rows before
+claiming a quality-neutral speedup.
+
+Outputs are `docs/results/cache_measurements.md`, `cache_measurements.csv`,
+`cache_requests.jsonl` and `cache_manifest.json`. Missing measurements remain
+`NA`, never invented zeros. The source hash, model, retrieval flags and retry
+budget are recorded. Reports contain only question IDs, not query/source text.
+
+Edit `PRICE_PER_1M_TOKENS_USD` in `scripts/measure_cache.py`, or pass both
+`--prompt-price` and `--completion-price`. The included Gemini 2.5 Flash-Lite
+paid text assumptions are $0.10/$0.40 per million input/output tokens, checked
+against [Gemini pricing](https://ai.google.dev/gemini-api/docs/pricing#gemini-2.5-flash-lite).
+Other models have no assumed price. These are estimated token list-price costs,
+not invoices: free-tier allowances, provider caching discounts, tools and local
+embedding/infrastructure costs are excluded. Numeric output is not display-rounded.

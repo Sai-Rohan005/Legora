@@ -16,6 +16,7 @@ from google.genai import types
 from eval.models import ACTS, INTENTS, Draft, GoldItem, Provision
 from eval.sample import balanced_sample, provision_root
 from eval.storage import atomic_text, load_catalog, load_gold, save_item
+from legora.usage import track_llm
 from legora.config import EvaluationSettings
 
 OUT_OF_SCOPE_TOPICS = (
@@ -66,7 +67,7 @@ class GeminiDrafter:
         if self.last_request is not None:
             time.sleep(max(0, self.request_interval - (time.monotonic() - self.last_request)))
         self.last_request = time.monotonic()
-        response = self.client.models.generate_content(
+        response = track_llm(self.client.models.generate_content)(
             model=self.model, contents=prompt,
             config={"response_mime_type": "application/json", "response_schema": Draft, "temperature": 0.6},
         )

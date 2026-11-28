@@ -12,6 +12,12 @@ os.environ["TRANSFORMERS_OFFLINE"] = "1"
 
 
 @pytest.fixture(autouse=True)
+def isolate_usage_logs(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """Keep mocked query usage out of the real application's JSONL log."""
+    monkeypatch.setenv("USAGE_LOG_PATH", str(tmp_path / "usage.jsonl"))
+
+
+@pytest.fixture(autouse=True)
 def block_network(monkeypatch: pytest.MonkeyPatch) -> None:
     """Fail immediately if any test attempts an external socket connection."""
     def deny(*args: object, **kwargs: object) -> None:

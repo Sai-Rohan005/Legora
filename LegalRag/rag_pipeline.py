@@ -6,6 +6,7 @@ from evaluator.LLM_evaluator import LegalLLMEvaluator
 import logging
 from legora.config import get_settings
 from legora.logging import attempt_number, log_stage, query_context, setup_logging, stage_timings
+from legora.usage import collect_usage
 
 logger = logging.getLogger(__name__)
 
@@ -134,7 +135,9 @@ class RAGPipeline:
         include_graph: bool = True, include_judgments: bool = True
     ) -> dict:
         """Run one query under a unique request ID, restoring context on exit."""
-        with query_context():
+        with query_context() as identifier, collect_usage(
+            self.settings.usage_log_path, self.settings.disable_cache, identifier, reuse=True,
+        ) as usage:
             with log_stage("query") as metrics:
                 runner = self._graph_pipeline.run if self._graph_pipeline is not None else self._search
                 result = runner(query, top_k, include_graph, include_judgments)
@@ -161,7 +164,8 @@ class RAGPipeline:
                     "generation": round(timings.get("generation", 0), 3),
                     "judge": round(timings.get("evaluation", 0) + timings.get("citation_check", 0), 3),
                 }
-                return result
+        result["usage"] = usage.snapshot().model_dump()
+        return result
 
     def _search(
         self, query: str, top_k: int | None, include_graph: bool, include_judgments: bool

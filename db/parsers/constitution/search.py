@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from legora.usage import call_embedding
+
 import re
 
 from sentence_transformers import SentenceTransformer
@@ -116,7 +118,7 @@ class ConstitutionSearch:
     ):
 
         query_embedding = (
-            self.embedding_model.encode(
+            call_embedding(self.embedding_model.encode,
                 query,
                 normalize_embeddings=True
             )

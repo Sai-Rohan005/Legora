@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 from concurrent.futures import ThreadPoolExecutor
+from contextvars import copy_context
 from threading import Lock
 from typing import Any
 
@@ -33,6 +34,7 @@ class HybridRetriever:
 
         self.embedder = LegalEmbedder()
         self.embedder.query_cache.enabled = settings.enable_query_cache
+        self.embedder.query_cache.disabled = settings.disable_cache in {"all", "embedding"}
         self.reranker = LegalReranker()
         self.analyser=Analyser()
 
@@ -292,7 +294,8 @@ class HybridRetriever:
             return self.vector_db.search_with_filter(query_vector=vector, document=document, limit=k).points
 
         with ThreadPoolExecutor(max_workers=min(workers, len(vectors))) as executor:
-            batches = list(executor.map(search, vectors))
+            futures = [executor.submit(copy_context().run, search, vector) for vector in vectors]
+            batches = [future.result() for future in futures]
         return [point for batch in batches for point in batch]
     
     def get_document_filter(

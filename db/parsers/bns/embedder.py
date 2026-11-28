@@ -1,3 +1,4 @@
+from legora.usage import call_embedding
 from sentence_transformers import (
     SentenceTransformer
 )
@@ -22,7 +23,7 @@ class LegalEmbedder:
         texts: list[str]
     ):
 
-        return self.model.encode(
+        return call_embedding(self.model.encode,
             texts,
             normalize_embeddings=True,
             convert_to_numpy=True

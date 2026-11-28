@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from time import perf_counter
 from uuid import uuid4
+from legora.usage import record_stage
 
 request_id: ContextVar[str | None] = ContextVar("request_id", default=None)
 attempt_number: ContextVar[int] = ContextVar("attempt_number", default=0)
@@ -86,6 +87,7 @@ def log_stage(name: str, candidate_count: int | None = None) -> Iterator[StageMe
         raise
     finally:
         elapsed = (perf_counter() - started) * 1000
+        record_stage(name, elapsed)
         timings = stage_timings.get()
         if timings is not None:
             timings[name] = timings.get(name, 0.0) + elapsed

@@ -11,6 +11,7 @@ from collections.abc import Iterator
 from typing import ParamSpec, TypeVar, cast
 
 import httpx
+from legora.usage import cache_disabled, record_cache
 from tenacity import Retrying, retry_if_exception, stop_after_attempt, wait_exponential
 
 P = ParamSpec("P")
@@ -69,18 +70,22 @@ def normalize_query(query: str) -> str:
 class QueryCache:
     """An instance-local, thread-safe LRU; values cannot be mutated by callers."""
 
-    def __init__(self, capacity: int = 512) -> None:
+    def __init__(self, capacity: int = 512, name: str = "query", disabled: bool = False) -> None:
         """Bound retention of potentially sensitive query data to process memory."""
         self.capacity = capacity
+        self.name = name
+        self.disabled = disabled
         self.enabled = False
         self.values: OrderedDict[tuple, object] = OrderedDict()
         self.lock = RLock()
 
     def get(self, key: tuple, compute: Callable[[], T]) -> T:
         """Cache successful computations only; disabled mode preserves original behavior."""
-        if not self.enabled:
+        if not self.enabled or cache_disabled(self.name, self.disabled):
+            record_cache(self.name, hit=False, bypass=True)
             return compute()
         with self.lock:
+            record_cache(self.name, hit=key in self.values)
             if key not in self.values:
                 value = compute()
                 self.values[key] = deepcopy(value)

@@ -15,6 +15,8 @@ source =
     eval.judge_validation
     eval.profile_pipeline
     legora.performance
+    legora.usage
+    scripts.measure_cache
     scripts.ingest
     scripts.statute_layout
     scripts.corpus_stats
@@ -22,7 +24,7 @@ source =
     db.graph_builders.references
 # The requested parser scope excludes ingestion clients and runnable examples.
 omit =
-    */usage.py
+    retrieval/usage.py
     db/ingest.py
     db/parsers/*/ingest.py
     */search.py

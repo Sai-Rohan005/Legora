@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from legora.usage import call_embedding
+
 from sentence_transformers import (
     SentenceTransformer
 )
@@ -30,7 +32,7 @@ class LegalEmbedder:
         text: str
     ) -> np.ndarray:
 
-        return self.model.encode(
+        return call_embedding(self.model.encode,
             text,
             normalize_embeddings=True,
             convert_to_numpy=True
@@ -45,7 +47,7 @@ class LegalEmbedder:
         texts: list[str]
     ) -> np.ndarray:
 
-        return self.model.encode(
+        return call_embedding(self.model.encode,
             texts,
             normalize_embeddings=True,
             convert_to_numpy=True,

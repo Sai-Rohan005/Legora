@@ -1,10 +1,11 @@
 """Validated environment configuration, loaded once on first use."""
 
-from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from legora.usage import tracked_lru_cache
 
 
 class ClientSettings(BaseSettings):
@@ -22,6 +23,8 @@ class ClientSettings(BaseSettings):
 
     api_base_url: str = Field(default="http://127.0.0.1:8000", min_length=1)
     api_timeout_seconds: float = Field(default=180, gt=0, allow_inf_nan=False)
+    disable_cache: Literal["", "all", "embedding", "query"] = ""
+    usage_log_path: Path = Path("logs/usage.jsonl")
 
 
 class Settings(ClientSettings):
@@ -85,13 +88,13 @@ class Settings(ClientSettings):
         return value
 
 
-@lru_cache(maxsize=1)
+@tracked_lru_cache("settings")
 def get_settings() -> Settings:
     """Return the process-wide settings; restart the app after env changes."""
     return Settings()
 
 
-@lru_cache(maxsize=1)
+@tracked_lru_cache("client_settings")
 def get_client_settings() -> ClientSettings:
     """Load UI connection settings independently of backend credentials."""
     return ClientSettings()

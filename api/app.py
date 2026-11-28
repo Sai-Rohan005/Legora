@@ -69,6 +69,7 @@ def query_response(result: dict) -> QueryResponse:
     citation_check = CitationReport.model_validate(result["citation_check"]) if "citation_check" in result else check_citations(result["answer"], retrieval)
     return QueryResponse(
         answer=result["answer"], citations=citations,
+        usage=result.get("usage"),
         unverified_citations=bool(citation_check.unsupported_citations),
         unsupported_citations=citation_check.unsupported_citations,
         citation_precision=citation_check.citation_precision,

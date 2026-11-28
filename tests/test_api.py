@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 
 from api.app import create_app
 from legora.config import ClientSettings, Settings
+from legora.usage import call_embedding, collect_usage
 
 
 @pytest.fixture
@@ -60,7 +61,7 @@ def test_query_contract_and_single_startup(settings: Settings, pipeline: Mock) -
         "Explain theft.", top_k=None, include_graph=True, include_judgments=True,
     )
     body = response.json()
-    assert set(body) == {"answer", "citations", "retrieval_debug", "evaluation", "attempts", "latency_ms", "unsupported_citations", "citation_precision", "citation_checks", "unverified_citations"}
+    assert set(body) == {"answer", "citations", "retrieval_debug", "evaluation", "attempts", "latency_ms", "unsupported_citations", "citation_precision", "citation_checks", "unverified_citations", "usage"}
     assert body["unverified_citations"] is False
     assert body["retrieval_debug"] == {"vector_hits": 2, "reranked": 1, "node_ids": ["BNS-303"]}
     assert body["evaluation"] == {"score": 90, "stage": None}
@@ -68,6 +69,18 @@ def test_query_contract_and_single_startup(settings: Settings, pipeline: Mock) -
     assert body["latency_ms"]["judge"] == 6.6
     assert body["citations"][0]["id"] == "BNS-303"
     assert body["citations"][1]["url"] == "https://indiankanoon.org/doc/123/"
+
+
+def test_api_serializes_optional_usage(settings: Settings, pipeline: Mock) -> None:
+    """Public usage contains measured counts and the request ID without raw request text."""
+    with collect_usage() as usage:
+        call_embedding(lambda: [1])
+    pipeline.search.return_value["usage"] = usage.snapshot().model_dump()
+    with TestClient(create_app(lambda: pipeline, settings)) as client:
+        response = client.post("/query", json={"query": "Explain theft"})
+    assert response.status_code == 200
+    assert response.json()["usage"]["embedding_calls"] == 1
+    assert response.json()["usage"]["request_id"] == usage.request_id
 
 
 def test_query_options_are_forwarded(settings: Settings, pipeline: Mock) -> None:
